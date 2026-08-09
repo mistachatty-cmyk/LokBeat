@@ -249,8 +249,11 @@ export function SplitPie({
 
   const amounts = allocate(potCents, holders.map((h) => h.shareBp));
 
+  /* The wrapper is fluid with a ceiling, not a fixed width capped by max-width:
+   * the SVG scales through its viewBox, so on a phone the whole graph shrinks
+   * to fit instead of pushing the page sideways. */
   return (
-    <div className={cn('relative select-none', className)} style={{ width: size * 1.9, maxWidth: '100%' }}>
+    <div className={cn('relative w-full select-none', className)} style={{ maxWidth: size * 1.9 }}>
       <svg
         ref={svgRef}
         /* The viewBox is padded well beyond the ring so name/percentage/dollar

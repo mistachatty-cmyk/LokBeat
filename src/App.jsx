@@ -34,22 +34,24 @@ function Shell() {
           <p className="text-xs text-muted">Split it in front of everyone. Pay everyone at once.</p>
         </div>
 
-        {/* Pot switcher — a recording and a live date are the same object here. */}
-        <div className="flex gap-2">
+        {/* Pot switcher — a recording and a live date are the same object here.
+            Wraps and lets its buttons shrink; without both, two long titles set
+            a width the whole page then has to scroll to. */}
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {pots.map((p) => (
             <button
               key={p.id}
               onClick={() => dispatch({ type: 'selectPot', id: p.id })}
               className={cn(
-                'flex items-center gap-2 rounded-lb border-2 px-3 py-2 text-left transition-colors',
+                'flex min-w-0 flex-1 items-center gap-2 rounded-lb border-2 px-3 py-2 text-left transition-colors sm:flex-none',
                 p.id === activePot.id
                   ? 'border-ink bg-accent text-ink shadow-hard-sm'
                   : 'border-ink/40 bg-raised text-muted hover:border-ink',
               )}
             >
-              {p.kind === 'event' ? <CalendarDays size={15} /> : <Disc3 size={15} />}
-              <span className="text-xs font-bold">{p.title}</span>
-              <span className="tnum text-[11px] opacity-70">{formatMoney(p.potCents, { showCents: false })}</span>
+              {p.kind === 'event' ? <CalendarDays size={15} className="shrink-0" /> : <Disc3 size={15} className="shrink-0" />}
+              <span className="truncate text-xs font-bold">{p.title}</span>
+              <span className="tnum ml-auto shrink-0 text-[11px] opacity-70">{formatMoney(p.potCents, { showCents: false })}</span>
             </button>
           ))}
         </div>

@@ -9,10 +9,19 @@ Bandcamp actually do.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm test         # split math + payout waterfall — 30 tests
-npm run build && node scripts/smoke.mjs   # drives the real UI in Chromium — 17 checks
+npm run dev        # http://localhost:5173
+
+npm test           # split math + payout waterfall — 30 unit tests
+npm run smoke      # builds, then drives the real UI in Chromium — 17 checks
+npm run verify     # both of the above
+
+npm run smoke:dev  # same 17 checks against a running dev server
 ```
+
+Run `smoke:dev` as well as `smoke` before shipping. The production build strips
+React's development warnings and StrictMode's double-invoked effects, so a whole
+class of bug (a missing `forwardRef`, an effect that isn't cleanup-safe) is only
+visible in the dev pass. The smoke test treats any console error as a failure.
 
 ## What's built
 

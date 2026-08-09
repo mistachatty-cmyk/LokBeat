@@ -5,7 +5,12 @@
  * can actually be dragged. This drives the real UI in a real browser and fails
  * loudly on any console error.
  *
- *   npm run build && node scripts/smoke.mjs
+ *   npm run smoke        # against the production build in dist/
+ *   npm run smoke:dev    # against a running dev server
+ *
+ * Run both. The dev server keeps React's development warnings and StrictMode's
+ * double-invoked effects, which the production build strips — a missing
+ * forwardRef only ever shows up in the dev pass.
  */
 
 import { chromium } from 'playwright';
@@ -16,6 +21,11 @@ import path from 'node:path';
 const DIST = path.resolve('dist');
 const PORT = 4183;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+
+/* --url points at an already-running server (the dev server). Without it we
+   serve dist/ ourselves so the production build can be tested with no setup. */
+const urlArg = process.argv.find((a) => a.startsWith('--url='))?.slice(6);
+const BASE = urlArg ?? `http://localhost:${PORT}`;
 
 const server = createServer(async (req, res) => {
   const url = req.url.split('?')[0];
@@ -35,7 +45,8 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? '  ok' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
 };
 
-await new Promise((r) => server.listen(PORT, r));
+if (!urlArg) await new Promise((r) => server.listen(PORT, r));
+console.log(`smoke: ${BASE}${urlArg ? ' (dev server)' : ' (production build)'}`);
 
 // PLAYWRIGHT_BROWSERS_PATH holds versioned dirs; resolve rather than hardcode a
 // version that will drift.
@@ -48,7 +59,9 @@ const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', (e) => errors.push(String(e)));
 
-await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+// Dev mode logs React warnings a tick after mount; give them time to surface.
+if (urlArg) await page.waitForTimeout(1200);
 
 // 1. It renders at all.
 check('app mounts', await page.locator('h1', { hasText: 'LokBeat' }).isVisible());
@@ -110,7 +123,7 @@ check('lapsed clause comparison present', await page.getByText(/lapsed/i).first(
 
 // 10. Held vs sending is distinguished.
 check('held rows are marked', (await page.getByText('Held').count()) > 0);
-await page.screenshot({ path: 'docs/screenshot-payout.png' });
+if (!urlArg) await page.screenshot({ path: 'docs/screenshot-payout.png' });
 await page.keyboard.press('Escape');
 
 // 11. Event pot loads with its own role vocabulary.
@@ -126,15 +139,15 @@ await page.waitForTimeout(400);
 check('live ports listed', (await page.getByText('Live').count()) > 0);
 check('planned ports show their blocker', await page.getByText(/No public write API/).isVisible());
 
-await page.screenshot({ path: 'docs/screenshot-split.png', fullPage: false });
+if (!urlArg) await page.screenshot({ path: 'docs/screenshot-split.png', fullPage: false });
 await page.getByRole('button', { name: /^Split$/ }).click();
 await page.waitForTimeout(500);
-await page.screenshot({ path: 'docs/screenshot-board.png', fullPage: false });
+if (!urlArg) await page.screenshot({ path: 'docs/screenshot-board.png', fullPage: false });
 
 check('no console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 await browser.close();
-server.close();
+if (!urlArg) server.close();
 
 const failed = checks.filter((c) => !c.ok);
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`);

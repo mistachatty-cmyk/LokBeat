@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { Lock, Unlock, Trash2, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatMoney, formatBp } from '@/lib/money';
@@ -12,15 +13,21 @@ const ACCEPTANCE_BADGE = {
   [ACCEPTANCE.stale]: { variant: 'bad', label: 'Re-accept' },
 };
 
-export function CollaboratorRow({
+/**
+ * forwardRef is required, not stylistic: AnimatePresence hands a ref to each of
+ * its direct children so it can measure them during exit. A plain function
+ * component silently drops that ref and React warns in dev.
+ */
+export const CollaboratorRow = forwardRef(function CollaboratorRow({
   holder, index, total, amountCents, roles, selected,
   onSelect, onChange, onRemove, onShare, onAccept, onDecline,
-}) {
+}, ref) {
   const color = sliceColor(index, total);
   const badge = ACCEPTANCE_BADGE[holder.acceptance];
 
   return (
     <motion.div
+      ref={ref}
       layout
       variants={V.row}
       custom={index}
@@ -129,4 +136,4 @@ export function CollaboratorRow({
       )}
     </motion.div>
   );
-}
+});
